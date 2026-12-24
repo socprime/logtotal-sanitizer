@@ -114,4 +114,33 @@ describe('built-in rules (smoke)', () => {
       expect(output).toMatch(/<PHONE:[0-9a-f]{16}>/);
     }
   });
+
+  it('redacts Nano (XNO) addresses whose checksum is valid', () => {
+    const addresses = [
+      'nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr3',
+      'xrb_1111111111111111111111111111111111111111111111111111hifc8npp',
+    ];
+
+    for (const address of addresses) {
+      const { output, report } = sanitizeText(`payout to ${address} sent`, {
+        ...options,
+        rules: ['paymentInfo'],
+      });
+      expect(output).toMatch(/^payout to <R:[0-9a-f]{16}> sent$/);
+      expect(report.counts.paymentInfo).toBe(1);
+    }
+  });
+
+  it('leaves Nano-shaped strings with a bad checksum and plain Nano mentions alone', () => {
+    const lines = [
+      'payout to nano_3t6k35gi95xu6tergt6p69ck76ogmitsa8mnijtpxm9fkcm736xtoncuohr4 sent',
+      'Nano (XNO) payments settle in under a second',
+    ];
+
+    for (const line of lines) {
+      const { output, report } = sanitizeText(line, { ...options, rules: ['paymentInfo'] });
+      expect(output).toBe(line);
+      expect(report.counts.paymentInfo ?? 0).toBe(0);
+    }
+  });
 });
