@@ -1,7 +1,9 @@
+import { blake2b } from '../shared/blake2b';
 import { sha256 } from '../shared/hmacSha256';
 import type { SanitizeRule } from '../../types';
 
 const BASE58_ALPHABET = '123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const NANO_ALPHABET = '13456789abcdefghijkmnopqrstuwxyz';
 
 function luhnCheck(digits: string): boolean {
   if (!/^\d{13,19}$/.test(digits) || /^0+$/.test(digits)) {
@@ -212,6 +214,37 @@ function bitcoinBase58Check(address: string): boolean {
   );
 }
 
+function decodeNanoBase32(chars: string): bigint {
+  let value = 0n;
+
+  for (const char of chars) {
+    value = (value << 5n) | BigInt(NANO_ALPHABET.indexOf(char));
+  }
+
+  return value;
+}
+
+function nanoAddressChecksum(address: string): boolean {
+  const body = address.slice(address.indexOf('_') + 1);
+  const publicKeyValue = decodeNanoBase32(body.slice(0, 52));
+  const checksumValue = decodeNanoBase32(body.slice(52));
+  const publicKey = new Uint8Array(32);
+
+  for (let i = 0; i < 32; i += 1) {
+    publicKey[i] = Number((publicKeyValue >> BigInt(8 * (31 - i))) & 0xffn);
+  }
+
+  const digest = blake2b(publicKey, 5);
+
+  for (let i = 0; i < 5; i += 1) {
+    if (digest[i] !== Number((checksumValue >> BigInt(8 * i)) & 0xffn)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
 function decodeBase58(input: string): Uint8Array | null {
   const bytes: number[] = [0];
 
@@ -314,6 +347,10 @@ function validatePayment(match: string): boolean {
     return bitcoinBase58Check(match);
   }
 
+  if (/^(?:nano|xrb)_[13][13-9a-km-uw-z]{59}$/.test(match)) {
+    return nanoAddressChecksum(match);
+  }
+
   return true;
 }
 
@@ -338,6 +375,7 @@ export const paymentInfoRule: SanitizeRule = {
     '(?:\\bbc1[a-z0-9]{25,39}\\b)',
     '(?:(?<![A-Za-z0-9])[13][A-HJ-NP-Za-km-z1-9]{25,34}(?![A-Za-z0-9]))',
     '(?:\\b0x[A-Fa-f0-9]{40}\\b)',
+    '(?:\\b(?:nano|xrb)_[13][13-9a-km-uw-z]{59}\\b)',
   ],
   aggressivePatterns: [
     '(?:(?<![\\\\/])\\b[A-Z]{6}[A-Z0-9]{2}(?:[A-Z0-9]{3})?\\b(?![\\\\/]))',
