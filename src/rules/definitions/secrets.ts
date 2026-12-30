@@ -31,7 +31,13 @@ function isBase64Blob(match: string): boolean {
   return match.length >= 40 && /^[A-Za-z0-9+/]+=*$/.test(match);
 }
 
+const NON_SECRET_VALUES = new Set(['true', 'false', 'null', 'none', 'undefined']);
+
 function validateSecret(match: string): boolean {
+  if (NON_SECRET_VALUES.has(match.toLowerCase())) {
+    return false;
+  }
+
   if (isHexBlob(match)) {
     return shannonEntropy(match) > ENTROPY_THRESHOLD;
   }
@@ -65,7 +71,7 @@ export const secretsRule: SanitizeRule = {
     '(?:(?<![A-Za-z0-9_-])eyJ[A-Za-z0-9_-]{8,}\\.[A-Za-z0-9_-]{8,}(?:\\.[A-Za-z0-9_-]{8,})?)',
     '(?:-----BEGIN (?:(?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY|CERTIFICATE)-----[A-Za-z0-9+/=\\s\\\\]+?-----END (?:(?:RSA |EC |DSA |OPENSSH |ENCRYPTED )?PRIVATE KEY|CERTIFICATE)-----)',
     '(?:\\b(?:AKIA|ASIA|ABIA|ACCA)[A-Z0-9]{16}\\b)',
-    '(?:(?:aws_secret_access_key|AWS_SECRET_ACCESS_KEY)\\s*[=:]\\s*)([A-Za-z0-9/+=]{30,})',
+    '(?:(?:aws[_-]?secret[_-]?access[_-]?key|AwsSecretAccessKey)\\s*[=:]\\s*)([A-Za-z0-9/+=]{30,})',
     '(?:github_pat_[A-Za-z0-9_]{22,})',
     '(?:gh[pousr]_[A-Za-z0-9]{36,})',
     '(?:xox[abprs]-[A-Za-z0-9-]{10,})',
@@ -76,7 +82,7 @@ export const secretsRule: SanitizeRule = {
     '(?:sk-[A-Za-z0-9]{20,})',
     // Kept as a lookbehind: `.{0,60}` asserts a nearby keyword rather than an adjacent prefix, so
     // one `Twilio` has to stay reusable by every identifier that follows it.
-    '(?:(?<=(?:[Tt]wilio.{0,60}|\\b(?:[Aa]ccount[Ss]id|[Aa]uth[Tt]oken|[Ss]id)\\s*[=:]\\s*))(?:AC|SK)[0-9A-Fa-f]{32})',
+    '(?:(?<=(?:[Tt]wilio[^;\\n]{0,60}|\\b(?:[Aa]ccount[Ss]id|[Aa]uth[Tt]oken|[Ss]id)\\s*[=:]\\s*))(?:AC|SK)[0-9A-Fa-f]{32})',
     '(?:SG\\.[A-Za-z0-9_-]{10,}\\.[A-Za-z0-9_-]{10,})',
     '(?:npm_[A-Za-z0-9]{36,})',
     '(?:[?&][Ss]ig=)([^&\\s"\']{16,})',

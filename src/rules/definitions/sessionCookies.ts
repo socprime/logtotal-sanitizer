@@ -10,7 +10,7 @@ export const sessionCookiesRule: SanitizeRule = {
   token: 'SESSION',
   patterns: [
     `(?:(?<![\\w-])(?:[Ss]essionid|[Ss]ession_id|sessionId|SESSIONID)=${COOKIE_VALUE})`,
-    `(?:(?<![\\w-])sid=${COOKIE_VALUE})`,
+    `(?:(?<![\\w-])sid=[^;\\s]{8,})`,
     `(?:PHPSESSID=${COOKIE_VALUE})`,
     `(?:JSESSIONID=${COOKIE_VALUE})`,
     `(?:ASP\\.NET_SessionId=${COOKIE_VALUE})`,
@@ -24,8 +24,8 @@ export const sessionCookiesRule: SanitizeRule = {
     `(?:[Ss]et-[Cc]ookie:\\s*)([^;=\\s]+=${COOKIE_VALUE})`,
   ],
   aggressivePatterns: [
-    `(?:(?<![\\w-])[\\w-]*session[\\w-]*=${COOKIE_VALUE})`,
-    `(?:(?<![\\w-])[\\w-]*token=${COOKIE_VALUE})`,
+    `(?:(?<![\\w-])[\\w-]*session[\\w-]*=[^;\\s]{8,})`,
+    `(?:(?<![\\w-])[\\w-]*token=[^;\\s]{8,})`,
   ],
   jsonKeys: [
     'sessionId',
