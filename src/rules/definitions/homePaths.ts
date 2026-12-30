@@ -2,8 +2,19 @@ import type { SanitizeRule } from '../../types';
 
 const USER_SEG = '[^/\\\\\\s"\'<>]+';
 
+const SYSTEM_ACCOUNTS = new Set([
+  'root',
+  'system',
+  'administrator',
+  'daemon',
+  'nobody',
+]);
+
 function validateHomeUser(match: string): boolean {
-  return match !== '.' && match !== '..';
+  if (match === '.' || match === '..') {
+    return false;
+  }
+  return !SYSTEM_ACCOUNTS.has(match.toLowerCase());
 }
 
 export const homePathsRule: SanitizeRule = {

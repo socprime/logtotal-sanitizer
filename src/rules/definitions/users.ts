@@ -21,7 +21,7 @@ const ACCOUNT_END = '(?![A-Za-z0-9_$\\\\/-])';
 function domainUserPattern(separator: string): string {
   const winDomainExclude = `${WELL_KNOWN_DOMAIN}${separator}`;
   const pathRoot = `(?:\\b(?:HKLM|HKCU|HKU|HKCR|HKEY_[A-Z_]+)|\\b[A-Za-z]:)${separator}`;
-  const notUnderPathRoot = `(?<!${pathRoot}(?:(?! [-/])[^<>'"\\n])*)`;
+  const notUnderPathRoot = `(?<!${pathRoot}(?:(?! [-/])[^<>'"\\n]){0,80})`;
   const domain = `(?:^|[^\\\\.-])\\b${NETBIOS_DOMAIN}${separator}`;
 
   return `(?:(?:${domain})(?<!${winDomainExclude})${NOT_WINDOWS_FILENAME}${NOT_GUID}(${USER_SEG_SIMPLE})${ACCOUNT_END}${notUnderPathRoot})`;
@@ -33,9 +33,9 @@ const DOMAIN_USER_JSON = domainUserPattern(JSON_BACKSLASH);
 const SID = '(?:\\bS-1-(?:\\d+-){1,14}\\d+\\b)';
 
 const VALUE_WITH_LETTER = '[\\w.@+-]*[A-Za-z][\\w.@+-]*';
-const LDAP_DN_SINGLE = `(?:\\b(?:uid|sAMAccountName)=)(${VALUE_WITH_LETTER})`;
+const LDAP_DN_SINGLE = `(?:\\b(?:[Uu][Ii][Dd]|[Ss][Aa][Mm][Aa][Cc][Cc][Oo][Uu][Nn][Tt][Nn][Aa][Mm][Ee])=)(${VALUE_WITH_LETTER})`;
 const CN_VALUE = "(?:[A-Za-z0-9.'-]+(?: [A-Za-z0-9.'-]+){0,3})";
-const LDAP_DN_CN = `(?:\\bcn=)(${CN_VALUE})`;
+const LDAP_DN_CN = `(?:\\b[Cc][Nn]=)(${CN_VALUE})`;
 
 const ARN_USER = '(?::user/)([\\w.@+=,-]+)';
 const ARN_ASSUMED_ROLE_SESSION = '(?::assumed-role/[\\w+=,.@-]+/)([\\w.@+=,-]+)';
